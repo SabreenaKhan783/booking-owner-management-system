@@ -1,0 +1,12 @@
+{
+  "name": "quickdine-hackathon",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:server": "npm --prefix server run server",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:server": "npm --prefix server run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "seed": "npm --prefix server run seed"
+  }
+}
