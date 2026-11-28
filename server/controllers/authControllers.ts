@@ -3,6 +3,13 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { User } from "../models/User.js";
 import { AuthRequest } from "../middleware/auth.js";
+import { uploadToCloudinary } from "../config/cloudinary.js";
+
+const publicIdFromUrl = (url: string): string => {
+  const tail = url.split("/upload/")[1];
+  if (!tail) return "";
+  return tail.replace(/^v\d+\//, "").replace(/\.[^./?]+$/, "");
+};
 
 const generateToken = (id: string) => {
   return jwt.sign({ id }, process.env.JWT_SECRET as string, {
@@ -66,12 +73,29 @@ export const registerUser = async (
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    const avatarFile = (req as any).file as
+      | { buffer: Buffer }
+      | undefined;
+
+    let avatar: string | undefined;
+    let avatarPublicId: string | undefined;
+    if (avatarFile?.buffer) {
+      try {
+        avatar = await uploadToCloudinary(avatarFile.buffer, "QuickDine-avatars");
+        avatarPublicId = publicIdFromUrl(avatar);
+      } catch (err) {
+        console.error("Avatar upload failed during registration:", err);
+      }
+    }
+
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
       phone,
       role: requestedRole,
+      avatar,
+      avatarPublicId,
     });
 
     if (user) {
@@ -127,6 +151,13 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    if (user.isBlocked) {
+      res.status(403).json({
+        message: "Your account has been blocked. Please contact support.",
+      });
+      return;
+    }
+
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
@@ -142,6 +173,8 @@ export const loginUser = async (req: Request, res: Response): Promise<void> => {
       email: user.email,
       phone: user.phone,
       role: user.role,
+      avatar: user.avatar,
+      avatarPublicId: user.avatarPublicId,
       token: generateToken(user._id.toString()),
     });
   } catch (error: any) {
@@ -162,8 +195,14 @@ export const updateProfile = async (
       return;
     }
 
-    const { name, email, phone } = req.body;
-    const updates: Partial<{ name: string; email: string; phone: string }> = {};
+    const { name, email, phone, avatar, avatarPublicId } = req.body;
+    const updates: Partial<{
+      name: string;
+      email: string;
+      phone: string;
+      avatar: string;
+      avatarPublicId: string;
+    }> = {};
 
     if (name !== undefined) {
       if (!name.trim()) {
@@ -204,6 +243,14 @@ export const updateProfile = async (
         return;
       }
       updates.phone = phone.trim();
+    }
+
+    if (avatar !== undefined) {
+      updates.avatar = typeof avatar === "string" ? avatar.trim() : "";
+    }
+    if (avatarPublicId !== undefined) {
+      updates.avatarPublicId =
+        typeof avatarPublicId === "string" ? avatarPublicId.trim() : "";
     }
 
     const updated = await User.findByIdAndUpdate(

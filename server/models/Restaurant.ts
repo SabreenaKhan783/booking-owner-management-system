@@ -18,7 +18,8 @@ export interface IRestaurant extends Document {
   featured: boolean;
   exclusive: boolean;
   owner: Types.ObjectId;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "suspended";
+  rejectionReason?: string;
   totalSeats: number;
   createdAt: Date;
   updatedAt: Date;
@@ -126,8 +127,13 @@ const RestaurantSchema = new Schema<IRestaurant>(
 
     status: {
       type: String,
-      enum: ["pending", "approved", "rejected"],
+      enum: ["pending", "approved", "rejected", "suspended"],
       default: "pending",
+    },
+
+    rejectionReason: {
+      type: String,
+      trim: true,
     },
 
     totalSeats: {

@@ -37,6 +37,11 @@ export const protect = async (
       return;
     }
 
+    if (user.isBlocked) {
+      res.status(403).json({ message: "Your account has been blocked" });
+      return;
+    }
+
     req.user = user;
     next();
   } catch (error) {

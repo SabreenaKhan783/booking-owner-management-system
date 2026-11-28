@@ -6,6 +6,9 @@ export interface IUser extends Document {
   password: string;
   phone?: string;
   role: "user" | "admin" | "owner";
+  isBlocked: boolean;
+  avatar?: string;
+  avatarPublicId?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +26,9 @@ const UserSchema = new Schema<IUser>(
     password: { type: String, required: true, minlength: 6 },
     phone: { type: String, minlength: 6 },
     role: { type: String, enum: ["user", "admin", "owner"], default: "user" },
+    isBlocked: { type: Boolean, default: false },
+    avatar: { type: String, trim: true },
+    avatarPublicId: { type: String, trim: true },
   },
   { timestamps: true },
 );

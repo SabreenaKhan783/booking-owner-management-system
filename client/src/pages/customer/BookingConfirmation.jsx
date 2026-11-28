@@ -1,0 +1,29 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useLocation, Link } from "react-router-dom";
+import Navbar from "../../components/layout/Navbar";
+import Footer from "../../components/layout/Footer";
+import { Calendar, Clock, Users, MapPin, ArrowLeft, Sparkles, Hourglass } from "lucide-react";
+export default function BookingConfirmation() {
+    const location = useLocation();
+    const booking = location.state?.booking;
+    const restaurant = location.state?.restaurant;
+    // Fallback demo booking data if user navigated directly
+    const displayBooking = booking || {
+        bookingId: "FOODIES-88F9A2",
+        restaurant: {
+            name: restaurant?.name || "L'Artiste Gastronomie",
+            image: restaurant?.image || "/restaurant_1.png",
+            address: restaurant?.address || "542 5th Avenue, New York, NY",
+        },
+        date: new Date().toISOString().split("T")[0],
+        time: "19:30",
+        guests: 2,
+        table: {
+            tableNumber: "T1",
+            location: "Window Side",
+            features: "Panoramic view & candle lighting",
+        },
+        status: "pending",
+    };
+    return (_jsxs("div", { className: "min-h-screen bg-[#0B0B0B] text-[#F5EBDD] flex flex-col pt-24", children: [_jsx(Navbar, {}), _jsxs("main", { className: "grow max-w-2xl w-full mx-auto px-6 py-12 space-y-8 animate-fade-in text-center", children: [_jsx("div", { className: "w-20 h-20 rounded-full border-2 bg-[#D9A441]/10 border-[#D9A441] text-[#D9A441] shadow-[0_0_35px_rgba(217,164,65,0.3)] animate-pulse flex items-center justify-center mx-auto", children: _jsx(Hourglass, { size: 44 }) }), _jsxs("div", { className: "space-y-2", children: [_jsxs("span", { className: "text-[10px] font-bold uppercase tracking-widest text-[#D9A441] flex items-center justify-center gap-1", children: [_jsx(Sparkles, { size: 13 }), " Reservation Pending"] }), _jsx("h1", { className: "font-display font-black text-3xl md:text-5xl text-[#F5EBDD]", children: "Your reservation is awaiting owner confirmation." }), _jsxs("p", { className: "text-xs md:text-sm text-[#A8A29E] max-w-md mx-auto font-light", children: ["We have sent your reservation request to the restaurant owner. It will only show as ", _jsx("span", { className: "text-[#22C55E] font-bold uppercase", children: "Confirmed" }), " once the owner approves it. You can track its status in your dashboard."] })] }), _jsxs("div", { className: "rounded-3xl glass-panel border border-[#D9A441]/40 gold-border-glow text-left shadow-2xl p-6 md:p-8 bg-[#151515]", children: [_jsx("div", { className: "flex items-center justify-between gap-4 flex-wrap", children: _jsxs("div", { children: [_jsxs("div", { className: "flex items-center gap-2 mb-1", children: [_jsx("span", { className: "text-[10px] font-bold uppercase tracking-widest text-[#D9A441]", children: "Venue" }), _jsx("span", { className: "px-2.5 py-0.5 rounded-full border bg-[#D9A441]/20 border-[#D9A441]/40 text-[#D9A441] font-bold text-[9px] uppercase", children: "Pending \u00B7 Awaiting Owner Confirmation" })] }), _jsx("h3", { className: "font-display font-bold text-xl text-[#F5EBDD]", children: displayBooking.restaurant.name }), _jsx("p", { className: "text-xs text-[#A8A29E] flex items-center gap-1" })] }) }), _jsxs("div", { className: "grid grid-cols-1 md:grid-cols-2 gap-5 mt-6", children: [_jsxs("div", { className: "space-y-1", children: [_jsx("span", { className: "text-[10px] font-bold uppercase text-[#A8A29E]", children: "Booking Reference ID" }), _jsx("p", { className: "font-mono font-bold text-lg text-[#D9A441]", children: displayBooking.bookingId })] }), _jsxs("div", { className: "grid grid-cols-2 gap-4", children: [_jsxs("div", { className: "flex items-center gap-2", children: [_jsx(Calendar, { size: 16, className: "text-[#FF6B35]" }), _jsxs("div", { children: [_jsx("span", { className: "block text-[9px] uppercase text-[#A8A29E]", children: "Date" }), _jsx("span", { className: "font-bold text-xs", children: displayBooking.date })] })] }), _jsxs("div", { className: "flex items-center gap-2", children: [_jsx(Clock, { size: 16, className: "text-[#FF6B35]" }), _jsxs("div", { children: [_jsx("span", { className: "block text-[9px] uppercase text-[#A8A29E]", children: "Time" }), _jsx("span", { className: "font-bold text-xs", children: displayBooking.time })] })] }), _jsxs("div", { className: "flex items-center gap-2", children: [_jsx(Users, { size: 16, className: "text-[#FF6B35]" }), _jsxs("div", { children: [_jsx("span", { className: "block text-[9px] uppercase text-[#A8A29E]", children: "Guests" }), _jsxs("span", { className: "font-bold text-xs", children: [displayBooking.guests, " Diners"] })] })] }), _jsxs("div", { className: "flex items-center gap-2", children: [_jsx(MapPin, { size: 16, className: "text-[#FF6B35]" }), _jsxs("div", { children: [_jsx("span", { className: "block text-[9px] uppercase text-[#A8A29E]", children: "Assigned Table" }), _jsxs("span", { className: "font-bold text-xs text-[#D9A441]", children: [displayBooking.table.tableNumber, " (", displayBooking.table.location, ")"] })] })] })] })] })] }), _jsxs("div", { className: "flex flex-col sm:flex-row items-center justify-center gap-4 pt-4", children: [_jsx(Link, { to: "/dashboard", className: "w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#D9A441] text-[#0B0B0B] font-extrabold text-xs uppercase tracking-widest hover:bg-[#FF6B35] transition-colors cursor-pointer", children: "View Reservation in Dashboard" }), _jsxs(Link, { to: "/search", className: "w-full sm:w-auto px-6 py-3.5 rounded-xl border border-white/20 text-[#F5EBDD] font-bold text-xs uppercase tracking-widest hover:border-white/40 transition-colors flex items-center justify-center gap-2", children: [_jsx(ArrowLeft, { size: 14 }), "Back to Restaurants"] })] })] }), _jsx(Footer, {})] }));
+}
