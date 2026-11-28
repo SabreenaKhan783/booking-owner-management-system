@@ -3,6 +3,7 @@ import {Restaurant} from "../models/Restaurant.js";
 import  jwt  from "jsonwebtoken";
 import { User } from "../models/User.js";
 import { Booking } from "../models/Booking.js";
+import { Table } from "../models/Table.js";
 import { Types } from "mongoose";
 import { GoogleGenAI } from "@google/genai";
 
@@ -214,7 +215,21 @@ export const getBookedTables = async (req: Request, res: Response): Promise<void
         tableNumber: { $exists: true, $nin: [null, ""] },
       }).select("tableNumber");
 
-      res.json({ bookedTables: booked.map((b) => b.tableNumber) });
+      const bookedTableNumbers = booked.map((b) => b.tableNumber);
+
+      // Return the restaurant's configured tables (active only) so the
+      // frontend can render the interactive floor map.
+      const tables = await Table.find({
+        restaurant: restaurant._id,
+        isActive: true,
+      }).sort({ tableNumber: 1 });
+
+      const tablesWithStatus = tables.map((t) => ({
+        ...t.toObject(),
+        isBooked: bookedTableNumbers.includes(t.tableNumber),
+      }));
+
+      res.json({ tables: tablesWithStatus, bookedTables: bookedTableNumbers });
     } catch (error: any) {
       console.error(error);
       res.status(400).json({ message: error.message });

@@ -3,6 +3,7 @@ import { Response } from "express";
 import { AuthRequest } from "../middleware/auth.js";
 import { Restaurant } from "../models/Restaurant.js";
 import { Booking } from "../models/Booking.js";
+import { Table } from "../models/Table.js";
 import { uploadToCloudinary } from "../config/cloudinary.js";
 //get owner's restaurant
 //get /api/owner/restaurant
@@ -224,6 +225,114 @@ export const updateBookingStatus = async(req: AuthRequest , res:Response): Promi
   booking.status = status;
   await booking.save();
   res.json(booking);
+    } catch (error: any) {
+        console.error (error);
+        res.status(400).json({message: error.message})
+    }
+}
+
+// Helper: resolve the restaurant owned by the current user
+const getOwnedRestaurant = async (req: AuthRequest) => {
+    return Restaurant.findOne({ owner: req.user?._id });
+};
+
+//get owner's tables
+//GET /api/owner/tables
+export const getOwnerTables = async(req: AuthRequest , res:Response): Promise<void>=>{
+    try {
+        const restaurant = await getOwnedRestaurant(req);
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found"});
+            return;
+        }
+        const tables = await Table.find({ restaurant: restaurant._id }).sort({ tableNumber: 1 });
+        res.json(tables);
+    } catch (error: any) {
+        console.error (error);
+        res.status(400).json({message: error.message})
+    }
+}
+
+//create a table for owner's restaurant
+//POST /api/owner/tables
+export const createOwnerTable = async(req: AuthRequest , res:Response): Promise<void>=>{
+    try {
+        const restaurant = await getOwnedRestaurant(req);
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found"});
+            return;
+        }
+        const { tableNumber, capacity, location, features, isActive } = req.body;
+        if (!tableNumber || !capacity) {
+            res.status(400).json({ message: "Please provide table number and capacity"});
+            return;
+        }
+        const table = await Table.create({
+            restaurant: restaurant._id,
+            tableNumber: String(tableNumber).trim(),
+            capacity: Number(capacity),
+            location: location || "Main Dining",
+            features: features || "",
+            isActive: isActive !== undefined ? Boolean(isActive) : true,
+        });
+        res.status(201).json(table);
+    } catch (error: any) {
+        if (error?.code === 11000) {
+            res.status(409).json({ message: "A table with this number already exists"});
+            return;
+        }
+        console.error (error);
+        res.status(400).json({message: error.message})
+    }
+}
+
+//update a table (including isActive toggle)
+//PUT /api/owner/tables/:id
+export const updateOwnerTable = async(req: AuthRequest , res:Response): Promise<void>=>{
+    try {
+        const restaurant = await getOwnedRestaurant(req);
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found"});
+            return;
+        }
+        const table = await Table.findOne({ _id: req.params.id, restaurant: restaurant._id });
+        if (!table) {
+            res.status(404).json({ message: "Table not found"});
+            return;
+        }
+        const { tableNumber, capacity, location, features, isActive } = req.body;
+        if (tableNumber !== undefined) table.tableNumber = String(tableNumber).trim();
+        if (capacity !== undefined) table.capacity = Number(capacity);
+        if (location !== undefined) table.location = location;
+        if (features !== undefined) table.features = features;
+        if (isActive !== undefined) table.isActive = Boolean(isActive);
+        await table.save();
+        res.json(table);
+    } catch (error: any) {
+        if (error?.code === 11000) {
+            res.status(409).json({ message: "A table with this number already exists"});
+            return;
+        }
+        console.error (error);
+        res.status(400).json({message: error.message})
+    }
+}
+
+//delete a table
+//DELETE /api/owner/tables/:id
+export const deleteOwnerTable = async(req: AuthRequest , res:Response): Promise<void>=>{
+    try {
+        const restaurant = await getOwnedRestaurant(req);
+        if (!restaurant) {
+            res.status(404).json({ message: "Restaurant profile not found"});
+            return;
+        }
+        const table = await Table.findOneAndDelete({ _id: req.params.id, restaurant: restaurant._id });
+        if (!table) {
+            res.status(404).json({ message: "Table not found"});
+            return;
+        }
+        res.json({ message: "Table deleted" });
     } catch (error: any) {
         console.error (error);
         res.status(400).json({message: error.message})

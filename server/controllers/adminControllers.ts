@@ -20,8 +20,8 @@ export const getAllRestaurant = async (req: AuthRequest, res:Response)=>{
 //PUT/api/admin/restaurant/:id/approve
 export const approveRestaurant = async (req: AuthRequest, res:Response)=>{
     try {
-        const {status} = req.body;
-        if (!status || !["approved","rejected","pending"].includes(status)) {
+        const {status, reason} = req.body;
+        if (!status || !["approved","rejected","pending","suspended"].includes(status)) {
             res.status(400).json({message:"Please provide a vaild approval status"})
        return;
         }
@@ -32,6 +32,7 @@ export const approveRestaurant = async (req: AuthRequest, res:Response)=>{
             return;
         }
          restaurant.status= status;
+         restaurant.rejectionReason = status === "rejected" && reason ? String(reason).trim() : undefined;
          await restaurant.save();
          res.json(restaurant)
     }catch (error: any) {
@@ -47,6 +48,7 @@ export const getAdminStats = async (req: AuthRequest, res:Response)=>{
         const totalOwners = await User.countDocuments({role:"owner"})    
         const totalBookings = await Booking.countDocuments({})
         const totalRestaurants = await Restaurant.countDocuments({})
+        const pendingRestaurants = await Restaurant.countDocuments({status:"pending"})
 
                    //Get latest 10 bookings
                    const latestBookings = await Booking.find({}).populate("user","name email").
@@ -59,6 +61,7 @@ export const getAdminStats = async (req: AuthRequest, res:Response)=>{
                     },
                     restaurants:{
                         total: totalRestaurants,
+                        pending: pendingRestaurants,
                     },
                      bookings:{
                         total: totalBookings,
@@ -66,6 +69,62 @@ export const getAdminStats = async (req: AuthRequest, res:Response)=>{
                      latestBookings
                     
                    })
+    }catch (error: any) {
+        console.error (error);
+        res.status(400).json({message: error.message})
+    }
+}
+
+//Get all users for admin management
+//GET /api/admin/users
+export const getAllUsers = async (req: AuthRequest, res:Response)=>{
+    try {
+        const users = await User.find({}).select("-password").sort({createdAt: -1})
+        res.json(users)
+    }catch (error: any) {
+        console.error (error);
+        res.status(400).json({message: error.message})
+    }
+}
+
+//Block or unblock a user
+//PUT /api/admin/users/:id/block
+export const toggleUserBlock = async (req: AuthRequest, res:Response)=>{
+    try {
+        const { blocked } = req.body;
+        if (typeof blocked !== "boolean") {
+            res.status(400).json({message:"Please provide a valid blocked status"})
+            return;
+        }
+
+        const target = await User.findById(req.params.id);
+        if (!target) {
+            res.status(404).json({ message:"User not found"});
+            return;
+        }
+        if (target.role === "admin" || target._id.toString() === req.user?._id.toString()) {
+            res.status(400).json({ message:"Admins cannot be blocked"});
+            return;
+        }
+
+        target.isBlocked = blocked;
+        await target.save();
+        res.json(target)
+    }catch (error: any) {
+        console.error (error);
+        res.status(400).json({message: error.message})
+    }
+}
+
+//Get all bookings for admin management
+//GET /api/admin/bookings
+export const getAllBookings = async (req: AuthRequest, res:Response)=>{
+    try {
+        const bookings = await Booking.find({})
+            .populate("user","name email phone")
+            .populate("restaurant","name")
+            .sort({createdAt: -1})
+        res.json(bookings)
     }catch (error: any) {
         console.error (error);
         res.status(400).json({message: error.message})
