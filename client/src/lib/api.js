@@ -1,6 +1,17 @@
 import axios from "axios";
+const configuredApiUrl = import.meta.env.VITE_API_URL;
+const isLocalApiUrl = configuredApiUrl?.includes("localhost") || configuredApiUrl?.includes("127.0.0.1");
+const getApiBaseUrl = () => {
+    if (import.meta.env.DEV) {
+        return configuredApiUrl || "http://localhost:5000/api";
+    }
+    if (!isLocalApiUrl && configuredApiUrl) {
+        return configuredApiUrl;
+    }
+    return import.meta.env.VITE_API_URL_PROD || "/api";
+};
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+    baseURL: getApiBaseUrl(),
 });
 // Request interceptor to attach JWT token
 api.interceptors.request.use((config) => {
